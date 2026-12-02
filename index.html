@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Qo‘shaloq To‘y Taklifnomasi — Nikoh va Sunnat To‘yi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #f8f6f0 0%, #e8e2d5 100%);
+            color: #2c3e50;
+            min-height: 100vh;
+            padding: 16px 12px;
+        }
+
+        /* ================= KONVERT QATLAMI ================= */
+        .envelope-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: radial-gradient(circle at top, #fbf8f1 0%, #e7decb 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px 14px;
+            transition: opacity 0.7s ease, visibility 0.7s ease;
+        }
+
+        .envelope-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .envelope-scene {
+            width: 100%;
+            max-width: 420px;
+            perspective: 1100px;
+            cursor: pointer;
+        }
+
+        .envelope {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 2.85;
+            background: linear-gradient(160deg, #fffdf9 0%, #f3e8d2 100%);
+            border-radius: 16px;
+            border: 1.5px solid #d4af37;
+            box-shadow: 0 22px 50px rgba(44, 62, 80, 0.16);
+            overflow: visible;
+        }
+
+        /* Konvert pastki va yon burmalari */
+        .envelope-body {
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            background: linear-gradient(160deg, #faf4e6 0%, #eadbc0 100%);
+        }
+
+        .envelope-body::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(28deg, rgba(212, 175, 55, 0.22) 50%, transparent 50.3%) left bottom / 52% 62% no-repeat,
+                linear-gradient(-28deg, rgba(212, 175, 55, 0.22) 50%, transparent 50.3%) right bottom / 52% 62% no-repeat,
+                linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(226, 206, 169, 0.65));
+            border-top: 1px solid rgba(212, 175, 55, 0.35);
+        }
+
+        /* Konvert yuqori qopqog'i */
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 58%;
+            transform-origin: top center;
+            transform-style: preserve-3d;
+            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 3;
+            filter: drop-shadow(0 6px 12px rgba(44, 62, 80, 0.12));
+        }
+
+        .envelope-flap::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, #fffdf8 0%, #efe1c6 100%);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            border-top: 1.5px solid #d4af37;
+        }
+
+        .envelope.open .envelope-flap {
+            transform: rotateX(175deg);
+            z-index: 1;
+        }
+
+        /* Muhrdagi SH va M monogrammasi */
+        .wax-seal {
+            position: absolute;
+            top: 56%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            min-width: 82px;
+            height: 62px;
+            padding: 0 16px;
+            border-radius: 32px;
+            background: linear-gradient(135deg, #2c3e50 0%, #192430 100%);
+            border: 2px solid #d4af37;
+            box-shadow: 0 8px 22px rgba(25, 36, 48, 0.28), inset 0 0 0 2px rgba(212, 175, 55, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-family: 'Cormorant Garamond', serif;
+            color: #f3d06b;
+            transition: transform 0.5s ease, opacity 0.4s ease;
+        }
+
+        .seal-sh,
+        .seal-m {
+            font-size: 1.55rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .seal-m {
+            font-style: italic;
+            color: #ffffff;
+            font-size: 1.65rem;
+        }
+
+        .envelope.open .wax-seal {
+            transform: translate(-50%, -50%) scale(0.75);
+            opacity: 0;
+        }
+
+        .envelope-hint {
+            margin-top: 18px;
+            text-align: center;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #8c7a5b;
+            animation: pulseHint 2s infinite ease-in-out;
+        }
+
+        @keyframes pulseHint {
+            0%, 100% { opacity: 0.65; transform: translateY(0); }
+            50% { opacity: 1; transform: translateY(-2px); }
+        }
+
+        /* ================= TAKLIFNOMA KARTOCHKASI ================= */
+        .invite-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: calc(100vh - 32px);
+        }
+
+        .card {
+            background: #ffffff;
+            max-width: 650px;
+            width: 100%;
+            border-radius: 22px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
+            padding: 28px 28px 36px;
+            text-align: center;
+            position: relative;
+            border: 1px solid #e6dcc8;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(36px) scale(0.98);
+            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.85s ease, box-shadow 0.4s ease;
+        }
+
+        .card.revealed {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 10px; left: 10px; right: 10px; bottom: 10px;
+            border: 1.5px solid #d4af37;
+            border-radius: 14px;
+            pointer-events: none;
+        }
+
+        /* Yuqori boshqaruv paneli */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .music-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #fcfaf5;
+            color: #8c7a5b;
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid #e6dcc8;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            transition: all 0.3s ease;
+        }
+
+        .music-btn.playing {
+            background: #d4af37;
+            color: #ffffff;
+            border-color: #d4af37;
+            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+        }
+
+        .music-btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .script-switcher {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: #fcfaf5;
+            padding: 5px 10px;
+            border-radius: 20px;
+            border: 1px solid #e6dcc8;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+
+        .script-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #8c7a5b;
+            letter-spacing: 0.5px;
+            transition: color 0.3s ease;
+            user-select: none;
+        }
+
+        .script-label.active {
+            color: #b8860b;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 36px;
+            height: 19px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #d4af37;
+            transition: .3s;
+            border-radius: 20px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 13px;
+            width: 13px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #2c3e50;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(17px);
+        }
+
+        .top-icon {
+            width: 44px;
+            height: 44px;
+            margin: 4px auto 10px;
+            color: #d4af37;
+            transition: transform 0.5s ease;
+        }
+
+        .bismillah {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.4rem;
+            color: #b8860b;
+            margin-bottom: 6px;
+            font-style: italic;
+            line-height: 1.3;
+        }
+
+        .subtitle {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            color: #7f8c8d;
+            margin-bottom: 16px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .invitation-text {
+            font-size: 0.92rem;
+            line-height: 1.65;
+            color: #555;
+            margin: 0 auto 22px;
+            max-width: 500px;
+            word-wrap: break-word;
+        }
+
+        .events-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin: 20px 0;
+        }
+
+        .event-box {
+            padding: 18px 14px;
+            background: #fcfaf5;
+            border-radius: 16px;
+            border: 1px solid #efe4ce;
+            transition: all 0.3s ease;
+        }
+
+        .event-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f4ebd9;
+            color: #9e7308;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-bottom: 8px;
+        }
+
+        .event-badge svg {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+        }
+
+        .couple-names {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1a252f;
+            line-height: 1.25;
+            word-wrap: break-word;
+        }
+
+        .couple-names span.amp {
+            color: #d4af37;
+            font-style: italic;
+            font-weight: 600;
+            margin: 0 5px;
+        }
+
+        .sunnat-title {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            margin-top: 4px;
+        }
+
+        .countdown-section {
+            margin: 24px 0;
+        }
+
+        .countdown-label {
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 1.8px;
+            color: #8c7a5b;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .countdown-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            max-width: 420px;
+            margin: 0 auto;
+        }
+
+        .time-box {
+            background: #2c3e50;
+            color: #ffffff;
+            padding: 12px 4px;
+            border-radius: 12px;
+            border-bottom: 3px solid #d4af37;
+            transition: transform 0.3s ease, background 0.3s ease;
+        }
+
+        .time-box span {
+            display: block;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: #f3d06b;
+            line-height: 1;
+        }
+
+        .time-box small {
+            display: block;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 5px;
+            color: #dcdde1;
+        }
+
+        .details-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 22px 0;
+        }
+
+        .detail-item {
+            padding: 14px 10px;
+            background: #f9f9f9;
+            border-radius: 14px;
+            border: 1px solid #eee;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .detail-item svg {
+            width: 22px;
+            height: 22px;
+            color: #d4af37;
+            margin-bottom: 6px;
+        }
+
+        .detail-item h4 {
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #b8860b;
+            margin-bottom: 3px;
+        }
+
+        .detail-item p {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .venue-card {
+            margin: 22px 0;
+            padding: 20px 16px;
+            border-radius: 16px;
+            background: #fcfaf5;
+            border: 1px solid #e6dcc8;
+        }
+
+        .venue-block {
+            margin-bottom: 12px;
+        }
+
+        .venue-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: #b8860b;
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 1.3px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .venue-label svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .venue-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: #1a252f;
+            line-height: 1.25;
+        }
+
+        .venue-divider {
+            height: 1px;
+            width: 65%;
+            background: #e6dcc8;
+            margin: 12px auto;
+        }
+
+        .landmark-text {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #34495e;
+            line-height: 1.45;
+        }
+
+        .hosts {
+            margin-top: 24px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.28rem;
+            font-weight: 700;
+            color: #34495e;
+            line-height: 1.3;
+        }
+
+        #bgMusic {
+            display: none;
+        }
+
+        @media (hover: hover) {
+            .card.revealed:hover {
+                transform: translateY(-4px) scale(1);
+                box-shadow: 0 25px 60px rgba(184, 134, 11, 0.15);
+            }
+            .card:hover .top-icon {
+                transform: scale(1.1) rotate(8deg);
+            }
+            .music-btn:hover {
+                border-color: #d4af37;
+                transform: translateY(-1px);
+            }
+            .event-box:hover {
+                background: #fffdf7;
+                border-color: #d4af37;
+                transform: translateY(-3px);
+                box-shadow: 0 8px 20px rgba(212, 175, 55, 0.14);
+            }
+            .event-box:hover .event-badge {
+                background: #d4af37;
+                color: #ffffff;
+            }
+            .time-box:hover {
+                transform: translateY(-4px);
+                background: #1a252f;
+            }
+            .detail-item:hover {
+                background: #fcfaf5;
+                border-color: #d4af37;
+                transform: translateY(-3px);
+            }
+            .venue-card:hover {
+                border-color: #d4af37;
+                box-shadow: 0 8px 20px rgba(212, 175, 55, 0.12);
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px 8px;
+            }
+            .invite-wrapper {
+                min-height: calc(100vh - 20px);
+            }
+            .wax-seal {
+                min-width: 72px;
+                height: 54px;
+                padding: 0 12px;
+            }
+            .seal-sh, .seal-m {
+                font-size: 1.32rem;
+            }
+            .card {
+                padding: 20px 16px 28px;
+                border-radius: 18px;
+            }
+            .card::before {
+                top: 8px; left: 8px; right: 8px; bottom: 8px;
+                border-radius: 12px;
+            }
+            .bismillah {
+                font-size: 1.25rem;
+            }
+            .subtitle {
+                font-size: 0.72rem;
+                letter-spacing: 1.8px;
+            }
+            .invitation-text {
+                font-size: 0.86rem;
+                line-height: 1.6;
+            }
+            .couple-names {
+                font-size: 1.65rem;
+            }
+            .countdown-grid {
+                gap: 6px;
+            }
+            .time-box {
+                padding: 10px 2px;
+            }
+            .time-box span {
+                font-size: 1.45rem;
+            }
+            .time-box small {
+                font-size: 0.62rem;
+                letter-spacing: 0;
+            }
+            .details-box {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            .detail-item {
+                padding: 12px 6px;
+            }
+            .detail-item p {
+                font-size: 0.82rem;
+            }
+            .venue-name {
+                font-size: 1.3rem;
+            }
+            .landmark-text {
+                font-size: 0.84rem;
+            }
+            .hosts {
+                font-size: 1.18rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .couple-names {
+                font-size: 1.48rem;
+            }
+            .details-box {
+                grid-template-columns: 1fr;
+            }
+            .time-box span {
+                font-size: 1.3rem;
+            }
+            .music-btn {
+                padding: 5px 9px;
+                font-size: 0.68rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Boshlang'ich konvert -->
+<div class="envelope-overlay" id="envelopeOverlay">
+    <div class="envelope-scene" id="envelopeScene" role="button" tabindex="0" aria-label="Taklifnoma konvertini ochish">
+        <div class="envelope" id="envelope">
+            <div class="envelope-body"></div>
+            <div class="envelope-flap"></div>
+            <div class="wax-seal">
+                <span class="seal-sh">SH</span>
+                <span class="seal-m">M</span>
+            </div>
+        </div>
+        <div class="envelope-hint" id="envelopeHint" data-lat="Konvertni ochish uchun bosing" data-cyr="Конвертни очиш учун босинг">
+            Konvertni ochish uchun bosing
+        </div>
+    </div>
+</div>
+
+<!-- Asosiy taklifnoma kartochkasi -->
+<div class="invite-wrapper">
+    <div class="card" id="inviteCard">
+        <div class="top-bar">
+            <button type="button" class="music-btn" id="musicBtn" aria-label="Musiqani yoqish yoki o'chirish">
+                <svg id="iconMuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+                <svg id="iconPlaying" style="display: none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <span id="musicText">Musiqani yoqish</span>
+            </button>
+
+            <div class="script-switcher" title="Alifboni o'zgartirish">
+                <span class="script-label active" id="lbl-lat">LOT</span>
+                <label class="switch">
+                    <input type="checkbox" id="scriptToggle">
+                    <span class="slider"></span>
+                </label>
+                <span class="script-label" id="lbl-cyr">КИР</span>
+            </div>
+        </div>
+
+        <svg class="top-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+        </svg>
+
+        <div class="bismillah" data-lat="Assalomu alaykum, aziz mehmonimiz!" data-cyr="Ассалому алайкум, азиз меҳмонимиз!">Assalomu alaykum, aziz mehmonimiz!</div>
+        <div class="subtitle" data-lat="Qo‘shaloq Shodiyona Taklifnomasi" data-cyr="Қўшалоқ Шодиёна Таклифномаси">Qo‘shaloq Shodiyona Taklifnomasi</div>
+
+        <p class="invitation-text" 
+           data-lat="Xonadonimizdagi qo‘sha quvonch — farzandlarimizning Nikoh va Sunnat to‘ylari munosabati bilan yoziladigan fayzli dasturxonimizning aziz mehmoni bo‘lishga lutfan taklif etamiz!"
+           data-cyr="Хонадонимиздаги қўша қувонч — фарзандларимизнинг Никоҳ ва Суннат тўйлари муносабати билан ёзиладиган файзли дастурхонимизнинг азиз меҳмони бўлишга лутфан таклиф этамиз!">
+            Xonadonimizdagi qo‘sha quvonch — farzandlarimizning Nikoh va Sunnat to‘ylari munosabati bilan yoziladigan fayzli dasturxonimizning aziz mehmoni bo‘lishga lutfan taklif etamiz!
+        </p>
+
+        <div class="events-wrapper">
+            <div class="event-box">
+                <div class="event-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="9" cy="14" r="5" />
+                        <circle cx="15" cy="14" r="5" />
+                        <path d="M12 5l1.5 2h-3L12 5z" />
+                    </svg>
+                    <span data-lat="Nikoh To‘yi" data-cyr="Никоҳ Тўйи">Nikoh To‘yi</span>
+                </div>
+                <div class="couple-names">
+                    <span data-lat="Sherozjon" data-cyr="Шерозжон">Sherozjon</span><span class="amp">M</span><span data-lat="Marjonaoy" data-cyr="Маржонаой">Marjonaoy</span>
+                </div>
+            </div>
+
+            <div class="event-box">
+                <div class="event-badge">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 18h18M4 15l2-9 6 5 6-5 2 9H4z" />
+                    </svg>
+                    <span data-lat="Sunnat To‘yi" data-cyr="Суннат Тўйи">Sunnat To‘yi</span>
+                </div>
+                <div class="couple-names" data-lat="Mustafo" data-cyr="Мустафо">Mustafo</div>
+                <div class="sunnat-title" data-lat="Toychoq o‘g‘limizning sunnat to‘yi" data-cyr="Тойчоқ ўғлимизнинг суннат тўйи">Toychoq o‘g‘limizning sunnat to‘yi</div>
+            </div>
+        </div>
+
+        <div class="countdown-section">
+            <div class="countdown-label" data-lat="Tantanagacha qolgan vaqt" data-cyr="Тантанагача қолган вақт">Tantanagacha qolgan vaqt</div>
+            <div class="countdown-grid" id="countdownGrid">
+                <div class="time-box">
+                    <span id="days">00</span>
+                    <small data-lat="Kun" data-cyr="Кун">Kun</small>
+                </div>
+                <div class="time-box">
+                    <span id="hours">00</span>
+                    <small data-lat="Soat" data-cyr="Соат">Soat</small>
+                </div>
+                <div class="time-box">
+                    <span id="minutes">00</span>
+                    <small data-lat="Daqiqa" data-cyr="Дақиқа">Daqiqa</small>
+                </div>
+                <div class="time-box">
+                    <span id="seconds">00</span>
+                    <small data-lat="Soniya" data-cyr="Сония">Soniya</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="details-box">
+            <div class="detail-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <h4 data-lat="Sana" data-cyr="Сана">Sana</h4>
+                <p data-lat="05.12.2026-yil" data-cyr="05.12.2026-йил">05.12.2026-yil</p>
+            </div>
+
+            <div class="detail-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <h4 data-lat="Vaqt" data-cyr="Вақт">Vaqt</h4>
+                <p data-lat="Soat 14:00 da" data-cyr="Соат 14:00 да">Soat 14:00 da</p>
+            </div>
+        </div>
+
+        <div class="venue-card">
+            <div class="venue-block">
+                <div class="venue-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M4 21V10l8-6 8 6v11M9 21v-6h6v6" />
+                    </svg>
+                    <span data-lat="Bazmgoh nomi" data-cyr="Базмгоҳ номи">Bazmgoh nomi</span>
+                </div>
+                <div class="venue-name" data-lat="Tamanno bazimgohi" data-cyr="Таманно базмгоҳи">Tamanno bazimgohi</div>
+            </div>
+
+            <div class="venue-divider"></div>
+
+            <div class="venue-block" style="margin-bottom: 0;">
+                <div class="venue-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                    <span data-lat="Mo‘ljal" data-cyr="Мўлжал">Mo‘ljal</span>
+                </div>
+                <p class="landmark-text" data-lat="76-maktab ro‘parasi" data-cyr="76-мактаб рўпараси">76-maktab ro‘parasi</p>
+            </div>
+        </div>
+
+        <div class="hosts" data-lat="Hurmat va ehtirom ila: Baydulayevlar oilasi" data-cyr="Ҳурмат ва эҳтиром ила: Байдулаевлар оиласи">
+            Hurmat va ehtirom ila: Baydulayevlar oilasi
+        </div>
+
+        <!-- Yashirin audio element -->
+        <audio id="bgMusic" loop preload="auto">
+            <source src="./kuy.mp3" type="audio/mpeg">
+        </audio>
+    </div>
+</div>
+
+<script>
+    const bgMusic = document.getElementById('bgMusic');
+    const musicBtn = document.getElementById('musicBtn');
+    const musicText = document.getElementById('musicText');
+    const iconMuted = document.getElementById('iconMuted');
+    const iconPlaying = document.getElementById('iconPlaying');
+    const scriptToggle = document.getElementById('scriptToggle');
+    const envelopeScene = document.getElementById('envelopeScene');
+    const envelope = document.getElementById('envelope');
+    const envelopeOverlay = document.getElementById('envelopeOverlay');
+    const inviteCard = document.getElementById('inviteCard');
+
+    function updateMusicButtonUI() {
+        const isCyrillic = scriptToggle.checked;
+        const isPlaying = !bgMusic.paused;
+
+        if (isPlaying) {
+            musicBtn.classList.add('playing');
+            iconMuted.style.display = 'none';
+            iconPlaying.style.display = 'block';
+            musicText.textContent = isCyrillic ? "Мусиқани ўчириш" : "Musiqani o‘chirish";
+        } else {
+            musicBtn.classList.remove('playing');
+            iconMuted.style.display = 'block';
+            iconPlaying.style.display = 'none';
+            musicText.textContent = isCyrillic ? "Мусиқани ёқиш" : "Musiqani yoqish";
+        }
+    }
+
+    function startMusic() {
+        bgMusic.play().then(() => {
+            updateMusicButtonUI();
+        }).catch(() => {
+            updateMusicButtonUI();
+        });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        startMusic();
+    });
+
+    function unlockAudioOnInteraction() {
+        if (bgMusic.paused) {
+            startMusic();
+        }
+        document.removeEventListener('pointerdown', unlockAudioOnInteraction);
+        document.removeEventListener('keydown', unlockAudioOnInteraction);
+    }
+    document.addEventListener('pointerdown', unlockAudioOnInteraction);
+    document.addEventListener('keydown', unlockAudioOnInteraction);
+
+    musicBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        if (bgMusic.paused) {
+            startMusic();
+        } else {
+            bgMusic.pause();
+            updateMusicButtonUI();
+        }
+    });
+
+    let envelopeOpened = false;
+    function openEnvelope() {
+        if (envelopeOpened) return;
+        envelopeOpened = true;
+        startMusic();
+        envelope.classList.add('open');
+
+        setTimeout(() => {
+            envelopeOverlay.classList.add('hidden');
+            inviteCard.classList.add('revealed');
+        }, 650);
+    }
+
+    envelopeScene.addEventListener('click', openEnvelope);
+    envelopeScene.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openEnvelope();
+        }
+    });
+
+    const lblLat = document.getElementById('lbl-lat');
+    const lblCyr = document.getElementById('lbl-cyr');
+    const translatableElements = document.querySelectorAll('[data-lat]');
+
+    scriptToggle.addEventListener('change', function() {
+        const isCyrillic = this.checked;
+
+        if (isCyrillic) {
+            lblCyr.classList.add('active');
+            lblLat.classList.remove('active');
+        } else {
+            lblLat.classList.add('active');
+            lblCyr.classList.remove('active');
+        }
+
+        translatableElements.forEach(el => {
+            el.textContent = isCyrillic ? el.getAttribute('data-cyr') : el.getAttribute('data-lat');
+        });
+
+        updateMusicButtonUI();
+    });
+
+    const weddingDate = new Date(2026, 11, 5, 14, 0, 0).getTime();
+
+    const timer = setInterval(function() {
+        const now = new Date().getTime();
+        const distance = weddingDate - now;
+
+        if (distance < 0) {
+            clearInterval(timer);
+            const isCyr = scriptToggle.checked;
+            const endMsg = isCyr ? "Тўй тантанаси бошланди!" : "To‘y tantanasi boshlandi!";
+            document.getElementById("countdownGrid").innerHTML = `<p style='grid-column: span 4; font-weight: 600; color: #b8860b;' data-lat='To‘y tantanasi boshlandi!' data-cyr='Тўй тантанаси бошланди!'>${endMsg}</p>`;
+            return;
+        }
+
+        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+        document.getElementById("days").innerText = days < 10 ? "0" + days : days;
+        document.getElementById("hours").innerText = hours < 10 ? "0" + hours : hours;
+        document.getElementById("minutes").innerText = minutes < 10 ? "0" + minutes : minutes;
+        document.getElementById("seconds").innerText = seconds < 10 ? "0" + seconds : seconds;
+    }, 1000);
+</script>
+
+</body>
+</html>
